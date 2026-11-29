@@ -815,8 +815,8 @@ function NotificationsPage() {
       return;
     }
     if (match) { setNotice(null); setLocation(`/chat/${match.id}?returnTo=%2Fnotifications&focusComposer=1`); return; }
-    setNotice({ id: n.id, text: `Match first to message ${n.actor.name}. Opening their profile so you can like back.` });
-    timer.current = window.setTimeout(() => setLocation(`/profile/${n.actor.id}?returnTo=%2Fnotifications`), 1400);
+    setNotice(null);
+    setLocation(`/profile/${n.actor.id}?returnTo=%2Fnotifications`);
   }
   const actionText = (n: Item) => n.type === 'reel_comment_reply' ? 'replied to your Reel comment'
     : n.type === 'reel_like' ? 'liked your video' : n.type === 'new_match' ? 'matched with you'

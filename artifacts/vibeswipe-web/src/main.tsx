@@ -42,24 +42,19 @@ createRoot(document.getElementById('root')!, {
 );
 
 const splash = document.getElementById("app-splash");
-if (splash) {
-  const root = document.documentElement;
+const appRoot = document.getElementById("root");
+if (splash && appRoot) {
   const removeSplash = () => {
     if (!splash.isConnected) return;
-    splash.style.opacity = "0";
-    window.setTimeout(() => splash.remove(), 400);
+    splash.remove();
   };
   const dismissSplash = () => {
-    if (root.classList.contains("is-auth-loading")) return;
+    if (appRoot.querySelector("[data-static-shell]")) return;
     removeSplash();
     observer.disconnect();
   };
   const observer = new MutationObserver(dismissSplash);
-  observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+  observer.observe(appRoot, { childList: true, subtree: true });
   dismissSplash();
-  window.setTimeout(() => {
-    observer.disconnect();
-    removeSplash();
-  }, 8000);
 }
 
