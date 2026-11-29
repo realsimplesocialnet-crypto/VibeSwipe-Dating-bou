@@ -90,19 +90,36 @@ test("liveness requires a blink, then a slow turn left, then right", () => {
   state = advanceLiveness(state, 0.3, 0, 480);
   assert.equal(state.phase, "left");
   const leftStart = state.phaseStartedAt;
-  state = advanceLiveness(state, 0.28, 0.08, leftStart + 200);
-  state = advanceLiveness(state, 0.28, 0.16, leftStart + 400);
-  state = advanceLiveness(state, 0.28, YAW_TURN + 0.02, leftStart + SLOW_TURN_MS);
+  state = advanceLiveness(state, 0.28, 0.05, leftStart + 600);
   assert.equal(state.phase, "left");
-  state = advanceLiveness(state, 0.28, YAW_TURN + 0.04, leftStart + SLOW_TURN_MS + TURN_HOLD_MS);
+  state = advanceLiveness(state, 0.28, 0.12, leftStart + 700);
+  state = advanceLiveness(state, 0.28, 0.18, leftStart + 900);
+  state = advanceLiveness(state, 0.28, YAW_TURN + 0.02, leftStart + 700 + SLOW_TURN_MS);
+  assert.equal(state.phase, "left");
+  state = advanceLiveness(state, 0.28, YAW_TURN + 0.04, leftStart + 700 + SLOW_TURN_MS + TURN_HOLD_MS);
   assert.equal(state.phase, "right");
   const rightStart = state.phaseStartedAt;
-  state = advanceLiveness(state, 0.28, 0.05, rightStart + 200);
-  state = advanceLiveness(state, 0.28, -0.08, rightStart + 400);
-  state = advanceLiveness(state, 0.28, -YAW_TURN - 0.02, rightStart + SLOW_TURN_MS);
+  state = advanceLiveness(state, 0.28, 0.24, rightStart + 600);
   assert.equal(state.phase, "right");
-  state = advanceLiveness(state, 0.28, -YAW_TURN - 0.04, rightStart + SLOW_TURN_MS + TURN_HOLD_MS);
+  state = advanceLiveness(state, 0.28, 0.12, rightStart + 700);
+  state = advanceLiveness(state, 0.28, -0.05, rightStart + 900);
+  state = advanceLiveness(state, 0.28, -YAW_TURN - 0.02, rightStart + 700 + SLOW_TURN_MS);
+  assert.equal(state.phase, "right");
+  state = advanceLiveness(state, 0.28, -YAW_TURN - 0.04, rightStart + 700 + SLOW_TURN_MS + TURN_HOLD_MS);
   assert.equal(state.phase, "done");
+});
+
+test("idle time and a quick head flick do not count as a slow turn", () => {
+  let state = initialLiveness(0);
+  for (let frame = 0; frame < 6; frame++) state = advanceLiveness(state, 0.3, 0, frame * 40);
+  state = advanceLiveness(state, 0.1, 0, 300);
+  state = advanceLiveness(state, 0.3, 0, 480);
+  const started = state.phaseStartedAt;
+  state = advanceLiveness(state, 0.28, 0.02, started + 600);
+  state = advanceLiveness(state, 0.28, YAW_TURN + 0.02, started + 700);
+  state = advanceLiveness(state, 0.28, YAW_TURN + 0.04, started + 800 + TURN_HOLD_MS);
+  assert.equal(state.phase, "left");
+  assert.equal(state.turnRejected, true);
 });
 
 test("a snapped head turn does not satisfy the slow-turn step", () => {

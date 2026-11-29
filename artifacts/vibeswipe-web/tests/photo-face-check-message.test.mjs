@@ -18,7 +18,8 @@ test("verification consent stays meaningful without naming its implementation pr
 test("the main photo is preselected while verification consent remains explicit", () => {
   const web = readFileSync(new URL("../src/pages/face-verification.tsx", import.meta.url), "utf8");
   const mobile = readFileSync(new URL("../../vibeswipe/app/verify-profile.tsx", import.meta.url), "utf8");
-  assert.match(web, /const selectedChoice = choice \?\? \(gallery\[0\] \? \{ reference: gallery\[0\], source: 'gallery' as const \} : null\)/);
+  assert.match(web, /const mainPhoto = profile\.data\?\.photos\?\.\[0\]/);
+  assert.match(web, /const selectedChoice = choice \?\? \(mainPhoto \? \{ reference: mainPhoto, source: 'gallery' as const \} : null\)/);
   assert.match(web, /Your main profile photo is selected automatically/);
   assert.match(web, /const \[consent, setConsent\] = useState\(false\)/);
   assert.match(web, /checked=\{consent\}/);

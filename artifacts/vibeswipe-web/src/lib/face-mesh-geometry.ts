@@ -41,6 +41,10 @@ export type LivenessState = {
   sawCenter: boolean;
   leftSeenAt: number | null;
   rightSeenAt: number | null;
+  /** When yaw left the neutral pose toward the current target. */
+  turnStartedAt: number | null;
+  /** The target was reached quicker than a slow turn, so holding there does not count. */
+  turnRejected: boolean;
 };
 
 function landmark(landmarks: readonly FaceLandmark[], index: number): FaceLandmark | null {
@@ -160,6 +164,8 @@ export function initialLiveness(now: number): LivenessState {
     sawCenter: false,
     leftSeenAt: null,
     rightSeenAt: null,
+    turnStartedAt: null,
+    turnRejected: false,
   };
 }
 
@@ -219,6 +225,8 @@ export function advanceLiveness(state: LivenessState, ear: number, yaw: number, 
         sawCenter: Math.abs(yaw) < 0.12,
         leftSeenAt: null,
         rightSeenAt: null,
+        turnStartedAt: null,
+        turnRejected: false,
       };
     }
     return { ...next, baselineEar: baseline, samples, open, dipped, dipAt };
@@ -231,29 +239,53 @@ export function advanceLiveness(state: LivenessState, ear: number, yaw: number, 
       sawCenter: state.phase === "left" ? Math.abs(yaw) < 0.12 : state.sawCenter,
       leftSeenAt: null,
       rightSeenAt: null,
+      turnStartedAt: null,
+      turnRejected: false,
     };
   }
 
   if (state.phase === "left") {
     const sawCenter = state.sawCenter || yaw < 0.1;
-    if (sawCenter && yaw >= YAW_TURN) {
-      const seen = state.leftSeenAt ?? now;
-      if (now - state.phaseStartedAt >= SLOW_TURN_MS && now - seen >= TURN_HOLD_MS) {
-        return { ...next, phase: "right", phaseStartedAt: now, sawCenter: false, leftSeenAt: seen, rightSeenAt: null };
-      }
-      return { ...next, sawCenter, leftSeenAt: seen };
+    if (!sawCenter) return { ...next, sawCenter, leftSeenAt: null };
+    if (yaw < 0.1 || (state.turnRejected && yaw < YAW_TURN)) {
+      return { ...next, sawCenter: true, turnStartedAt: yaw < 0.1 ? null : now, turnRejected: false, leftSeenAt: null };
     }
-    return { ...next, sawCenter, leftSeenAt: null };
+    const turnStartedAt = state.turnStartedAt ?? now;
+    if (yaw >= YAW_TURN) {
+      if (state.turnRejected || now - turnStartedAt < SLOW_TURN_MS) {
+        return { ...next, sawCenter, turnStartedAt, turnRejected: true, leftSeenAt: null };
+      }
+      const seen = state.leftSeenAt ?? now;
+      if (now - seen >= TURN_HOLD_MS) {
+        return {
+          ...next,
+          phase: "right",
+          phaseStartedAt: now,
+          sawCenter: false,
+          leftSeenAt: seen,
+          rightSeenAt: null,
+          turnStartedAt: null,
+          turnRejected: false,
+        };
+      }
+      return { ...next, sawCenter, turnStartedAt, turnRejected: false, leftSeenAt: seen };
+    }
+    return { ...next, sawCenter, turnStartedAt, leftSeenAt: null };
   }
 
-  if (yaw <= -YAW_TURN) {
-    const seen = state.rightSeenAt ?? now;
-    if (now - state.phaseStartedAt >= SLOW_TURN_MS && now - seen >= TURN_HOLD_MS) {
-      return { ...next, phase: "done", rightSeenAt: seen };
-    }
-    return { ...next, rightSeenAt: seen };
+  if (yaw >= YAW_TURN || (state.turnRejected && yaw > -YAW_TURN)) {
+    return { ...next, turnStartedAt: yaw >= YAW_TURN ? null : now, turnRejected: false, rightSeenAt: null };
   }
-  return { ...next, rightSeenAt: null };
+  const turnStartedAt = state.turnStartedAt ?? now;
+  if (yaw <= -YAW_TURN) {
+    if (state.turnRejected || now - turnStartedAt < SLOW_TURN_MS) {
+      return { ...next, turnStartedAt, turnRejected: true, rightSeenAt: null };
+    }
+    const seen = state.rightSeenAt ?? now;
+    if (now - seen >= TURN_HOLD_MS) return { ...next, phase: "done", rightSeenAt: seen, turnRejected: false };
+    return { ...next, turnStartedAt, turnRejected: false, rightSeenAt: seen };
+  }
+  return { ...next, turnStartedAt, rightSeenAt: null };
 }
 
 export function formatLockoutCountdown(remainingMs: number): string {

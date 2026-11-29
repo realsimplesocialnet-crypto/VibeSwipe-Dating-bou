@@ -34,7 +34,6 @@ import { settingsBackTarget } from "@/lib/settings-navigation";
 
 type Phase = "intro" | "opening" | "live" | "comparing" | "passed" | "failed" | "locked";
 type Issue = { kind: FaceCheckKind; text: string };
-const MEDIA_REF = /^media:[0-9a-fA-F-]{36}$/;
 const STEPS = [
   { id: "blink", label: "Blink" },
   { id: "left", label: "Turn left" },
@@ -56,6 +55,10 @@ function describeIssue(error: unknown): Issue {
   }
   if (name === "NotReadableError") return { kind: "camera", text: "Your camera is busy in another app. Close it there, then try again." };
   return { kind: "cdn", text: "Face checking couldn’t load. Check your connection, then try again." };
+}
+
+function pageHidden(): boolean {
+  return document.visibilityState === "hidden";
 }
 
 function stepReached(phase: LiveProgress["phase"], step: (typeof STEPS)[number]["id"]): boolean {
@@ -127,9 +130,9 @@ export default function FaceVerificationPage() {
   const qc = useQueryClient();
   const profile = useGetMyProfile();
   const [choice, setChoice] = useState<{ reference: string; source: "gallery" | "upload" } | null>(null);
-  const gallery = (profile.data?.photos ?? []).filter((reference) => MEDIA_REF.test(reference));
-  const selectedChoice = choice ?? (gallery[0] ? { reference: gallery[0], source: 'gallery' as const } : null);
-  const photoReference = selectedChoice?.reference ?? profile.data?.photos?.[0] ?? "";
+  const mainPhoto = profile.data?.photos?.[0];
+  const selectedChoice = choice ?? (mainPhoto ? { reference: mainPhoto, source: 'gallery' as const } : null);
+  const photoReference = selectedChoice?.reference ?? "";
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<FaceMeshVerificationStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
@@ -176,10 +179,27 @@ export default function FaceVerificationPage() {
     return () => window.clearTimeout(id);
   }, [status?.locked, status?.lockedUntil]);
 
-  useEffect(() => () => {
-    abortRef.current?.abort();
-    stopStream(streamRef.current);
-    meshRef.current?.close();
+  useEffect(() => {
+    const releaseCamera = () => {
+      abortRef.current?.abort();
+      stopStream(streamRef.current);
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+      busy.current = false;
+      setPhase((current) => (current === "live" || current === "opening" || current === "comparing" ? "intro" : current));
+    };
+    const onVisibility = () => {
+      if (pageHidden()) releaseCamera();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", releaseCamera);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", releaseCamera);
+      abortRef.current?.abort();
+      stopStream(streamRef.current);
+      meshRef.current?.close();
+    };
   }, []);
 
   async function ensureReader(): Promise<FaceMeshReader> {
@@ -205,14 +225,23 @@ export default function FaceVerificationPage() {
     abortRef.current?.abort();
     const abort = new AbortController();
     abortRef.current = abort;
-    const cameraPromise = openFrontCamera();
+    if (pageHidden()) {
+      busy.current = false;
+      return;
+    }
+    const cameraPromise = openFrontCamera().then((stream) => {
+      if (abort.signal.aborted) stopStream(stream);
+      else streamRef.current = stream;
+      return stream;
+    });
     try {
       setPhase("opening");
       setLive({ phase: "blink", prompt: "Blink naturally", progress: 0.06 });
       const reader = await ensureReader();
       const stream = await cameraPromise;
-      if (abort.signal.aborted) {
+      if (abort.signal.aborted || pageHidden()) {
         stopStream(stream);
+        setPhase((current) => (current === "live" || current === "opening" ? "intro" : current));
         return;
       }
       streamRef.current = stream;

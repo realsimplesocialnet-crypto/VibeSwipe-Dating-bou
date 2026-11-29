@@ -82,41 +82,64 @@ export type FaceMeshReader = {
   detect(image: CanvasImageSource, signal?: AbortSignal): Promise<FaceLandmark[] | null>;
 };
 
+type DetectionSlot = {
+  status: "waiting" | "discard" | "done";
+  finish: (landmarks: FaceLandmark[] | null) => void;
+};
+
 export function bindFaceMesh(mesh: FaceMeshHandle): FaceMeshReader {
-  let pending: ((landmarks: FaceLandmark[] | null) => void) | null = null;
+  const queue: DetectionSlot[] = [];
+  const dropFinished = () => {
+    while (queue[0]?.status === "done") queue.shift();
+  };
   mesh.onResults((results) => {
+    const slot = queue.find((item) => item.status !== "done");
+    if (!slot) return;
+    if (slot.status === "discard") {
+      slot.status = "done";
+      dropFinished();
+      return;
+    }
     const raw = results.multiFaceLandmarks?.[0];
     const landmarks = raw && raw.length >= 468 ? raw.slice(0, 468) : null;
-    const resolve = pending;
-    pending = null;
-    resolve?.(landmarks);
+    slot.status = "done";
+    dropFinished();
+    slot.finish(landmarks);
   });
   return {
     detect(image, signal) {
       if (signal?.aborted) return Promise.reject(new DOMException("aborted", "AbortError"));
       return new Promise((resolve, reject) => {
-        let finish: (landmarks: FaceLandmark[] | null) => void = () => undefined;
+        const slot: DetectionSlot = { status: "waiting", finish: () => undefined };
+        const settleWithoutResult = () => {
+          if (slot.status === "waiting") slot.status = "discard";
+        };
         const timer = window.setTimeout(() => {
-          if (pending === finish) pending = null;
+          if (slot.status !== "waiting") return;
+          settleWithoutResult();
           resolve(null);
         }, 5000);
         const onAbort = () => {
+          if (slot.status !== "waiting") return;
           window.clearTimeout(timer);
-          if (pending === finish) pending = null;
+          settleWithoutResult();
           reject(new DOMException("aborted", "AbortError"));
         };
-        finish = (landmarks) => {
+        slot.finish = (landmarks) => {
           window.clearTimeout(timer);
           signal?.removeEventListener("abort", onAbort);
           resolve(landmarks);
         };
-        pending = finish;
+        queue.push(slot);
         signal?.addEventListener("abort", onAbort, { once: true });
         mesh.send({ image }).catch((error: unknown) => {
           window.clearTimeout(timer);
           signal?.removeEventListener("abort", onAbort);
-          if (pending === finish) pending = null;
-          reject(error instanceof FaceCheckError ? error : new FaceCheckError("cdn"));
+          if (slot.status === "done") return;
+          const stillWaiting = slot.status === "waiting";
+          slot.status = "done";
+          dropFinished();
+          if (stillWaiting) reject(error instanceof FaceCheckError ? error : new FaceCheckError("cdn"));
         });
       });
     },
