@@ -75,6 +75,7 @@ const MutualMatchesPage = lazy(() => import('@/components/social-hub').then(modu
 const ProfileFollowNotificationAction = lazy(() => import('@/components/social-hub').then(module => ({ default: module.ProfileFollowNotificationAction })));
 const ProfileSocialActions = lazy(() => import('@/components/social-hub').then(module => ({ default: module.ProfileSocialActions })));
 const SettingsIndexPage = lazy(() => import('@/components/settings/settings-pages').then(module => ({ default: module.SettingsIndexPage })));
+const FaceVerificationPage = lazy(() => import('@/pages/face-verification'));
 const SettingsSectionPage = lazy(() => import('@/components/settings/settings-pages').then(module => ({ default: module.SettingsSectionPage })));
 const OnboardingVideoBackground = lazy(() => import('@/components/onboarding-video-background').then(module => ({ default: module.OnboardingVideoBackground })));
 const InstalledWelcome = lazy(() => import('@/components/installed-welcome').then(module => ({ default: module.InstalledWelcome })));
@@ -1194,7 +1195,7 @@ function OnboardingRoute(){return <Gate><div className="onboarding-video-form pr
 function ProfileRoute(){return <ShellPage><ProfilePage mode="view"/></ShellPage>}
 function ProfileEditRoute(){const requested=new URLSearchParams(window.location.search).get('returnTo');const returnTo=safeAppReturnPath(requested,'/profile');return <ShellPage><ProfilePage mode="edit" returnTo={returnTo}/></ShellPage>}
 function SettingsRoute(){return <ShellPage><SettingsIndexPage/></ShellPage>}
-function FaceVerificationRoute(){return <Redirect to="/settings"/>}
+function FaceVerificationRoute(){return <ShellPage><FaceVerificationPage/></ShellPage>}
 function SettingsSectionRoute(){return <ShellPage><SettingsSectionPage/></ShellPage>}
 function SafetyCenterRoute(){return <ShellPage><SafetyCenterPage/></ShellPage>}
 function CommunityGuidelinesRoute(){return <CommunityGuidelinesPage/>}

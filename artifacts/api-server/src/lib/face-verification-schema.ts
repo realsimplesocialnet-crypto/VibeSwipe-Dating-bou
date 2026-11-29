@@ -25,6 +25,9 @@ export async function ensureFaceVerificationSchema(): Promise<void> {
       ADD COLUMN IF NOT EXISTS rejection_reason text`);
     await client.query(`CREATE INDEX IF NOT EXISTS vibeswipe_face_verification_review_queue
       ON vibeswipe_face_verification_sessions(status, created_at)`);
+    await client.query(`ALTER TABLE vibeswipe_profiles
+      ADD COLUMN IF NOT EXISTS verification_attempts integer NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS verification_locked_until timestamptz`);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");

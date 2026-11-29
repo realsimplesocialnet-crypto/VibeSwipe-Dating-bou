@@ -25,7 +25,7 @@ test("self-links, nested Settings loops and external redirects cannot trap Back"
   }
   assert.equal(settingsBackTarget("/settings/privacy", "/settings/privacy", origin), "/settings");
 });
-test("Settings hides paused face verification and keeps its safe-area back controls", () => {
+test("website face verification is its own screen and Settings keeps safe-area back controls", () => {
   const settings = read("../src/components/settings/settings-pages.tsx");
   const css = read("../src/index.css");
   assert.match(settings, /pt-\[calc\(env\(safe-area-inset-top,0px\)\+16px\)\]/);
@@ -33,7 +33,8 @@ test("Settings hides paused face verification and keeps its safe-area back contr
   assert.match(settings, /href=\{returnTo\} replace[^>]*min-h-11/);
   assert.doesNotMatch(settings, /link-settings-face-verification|Face verification/);
   const app = read("../src/App.tsx");
-  assert.match(app, /function FaceVerificationRoute\(\)\{return <Redirect to="\/settings"\/>\}/);
+  assert.match(app, /function FaceVerificationRoute\(\)\{return <ShellPage><FaceVerificationPage\/><\/ShellPage>\}/);
+  assert.doesNotMatch(app, /function FaceVerificationRoute\(\)\{return <Redirect to="\/settings"\/>\}/);
   assert.match(app, /Route path="\/verify-profile" component=\{FaceVerificationRoute\}/);
   const native = read("../../vibeswipe/app/settings.tsx");
   assert.doesNotMatch(native, /Face verification|verify-profile/);

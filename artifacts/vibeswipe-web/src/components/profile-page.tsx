@@ -95,6 +95,7 @@ function OwnProfileOverview({ profile, travelCity }: { profile: Profile; travelC
           {travelCity && <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-semibold text-primary" data-testid="badge-travel" title={`Traveling in ${travelCity}`}><Navigation size={12} />Traveling in {travelCity}</span>}
         </div>}
       </div>
+      {!profile.isVerified ? <Link href="/verify-profile?returnTo=%2Fprofile" data-testid="link-profile-verify" className="mx-auto mt-3 inline-flex h-9 items-center justify-center rounded-full bg-[#5c3b78] px-4 text-sm font-bold text-white">{t("Verify")}</Link> : null}
       <ProfileSocialActions profileId={profile.id} viewerId={profile.id} showAction={false} compact />
       <Link href="/profile/edit?returnTo=%2Fprofile" data-testid="button-edit-profile" aria-label={t("Edit profile")} title={t("Edit profile")} className="op-edit inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Pencil size={18} aria-hidden="true" /></Link>
     </section>
