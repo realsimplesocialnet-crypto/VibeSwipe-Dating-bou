@@ -225,40 +225,53 @@ export default function FaceVerificationPage() {
     abortRef.current?.abort();
     const abort = new AbortController();
     abortRef.current = abort;
+    const ownsAttempt = () => abortRef.current === abort;
     if (pageHidden()) {
-      busy.current = false;
+      abort.abort();
+      if (ownsAttempt()) busy.current = false;
       return;
     }
+    let ownedStream: MediaStream | null = null;
     const cameraPromise = openFrontCamera().then((stream) => {
-      if (abort.signal.aborted) stopStream(stream);
-      else streamRef.current = stream;
+      if (abort.signal.aborted || !ownsAttempt()) stopStream(stream);
+      else {
+        ownedStream = stream;
+        streamRef.current = stream;
+      }
       return stream;
     });
     try {
       setPhase("opening");
       setLive({ phase: "blink", prompt: "Blink naturally", progress: 0.06 });
       const reader = await ensureReader();
+      if (!ownsAttempt() || abort.signal.aborted) return;
       const stream = await cameraPromise;
-      if (abort.signal.aborted || pageHidden()) {
+      if (!ownsAttempt() || abort.signal.aborted || pageHidden()) {
         stopStream(stream);
-        setPhase((current) => (current === "live" || current === "opening" ? "intro" : current));
         return;
       }
+      ownedStream = stream;
       streamRef.current = stream;
       setPhase("live");
       const video = await waitForVideo(videoRef, abort.signal);
+      if (!ownsAttempt() || abort.signal.aborted) return;
       video.srcObject = stream;
       await video.play().catch(() => undefined);
-      const liveLandmarks = await runLiveness(video, reader, setLive, abort.signal);
+      const liveLandmarks = await runLiveness(video, reader, (progress) => {
+        if (ownsAttempt()) setLive(progress);
+      }, abort.signal);
+      if (!ownsAttempt() || abort.signal.aborted) return;
       setStill(captureStill(video));
       setPhase("comparing");
       const photoLandmarks = await withProfileImage(photoReference, (image) => reader.detect(image, abort.signal));
+      if (!ownsAttempt() || abort.signal.aborted) return;
       if (!photoLandmarks) throw new FaceCheckError("noface");
       const liveEmbedding = normalizeLandmarks(liveLandmarks);
       const photoEmbedding = normalizeLandmarks(photoLandmarks);
       if (!liveEmbedding || !photoEmbedding) throw new FaceCheckError("noface");
       const matched = facesMatch(liveEmbedding, photoEmbedding);
       const next = await submitFaceMeshOutcome(matched ? "pass" : "fail");
+      if (!ownsAttempt()) return;
       setStatus(next);
       if (next.locked && !next.verified) {
         setOutcome(matched ? null : "fail");
@@ -276,17 +289,17 @@ export default function FaceVerificationPage() {
       setOutcome("fail");
       setPhase("failed");
     } catch (error) {
-      void cameraPromise.then((stream) => {
-        if (streamRef.current !== stream) stopStream(stream);
-      }).catch(() => undefined);
-      if (abort.signal.aborted) return;
+      if (!ownsAttempt() || abort.signal.aborted) return;
       setIssue(describeIssue(error));
       setPhase("failed");
     } finally {
-      stopStream(streamRef.current);
-      streamRef.current = null;
-      if (videoRef.current) videoRef.current.srcObject = null;
-      busy.current = false;
+      abort.abort();
+      stopStream(ownedStream);
+      if (streamRef.current === ownedStream) streamRef.current = null;
+      if (ownsAttempt()) {
+        if (videoRef.current?.srcObject === ownedStream) videoRef.current.srcObject = null;
+        busy.current = false;
+      }
     }
   }
 
