@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, useReducedMotion } from "framer-motion";
-import { discoveryFilterParams, type DiscoveryFilters } from "@/lib/discovery-filters";
+import {
+  discoveryFilterParams,
+  discoveryFiltersAreWider,
+  relaxedDiscoveryFilters,
+  relaxedDiscoveryPreferences,
+  type DiscoveryFilters,
+} from "@/lib/discovery-filters";
 import { DiscoveryFilterForm } from "@/components/discovery-filter-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { Redirect, useLocation } from "wouter";
@@ -9,6 +15,7 @@ import {
   restoreFailedDiscoveryCard,
   getGetBoostStatusQueryKey,
   getGetDailyLikeStatusQueryKey,
+  getGetMyProfileQueryKey,
   getGetDiscoverProfilesQueryKey,
   getGetProfileByIdQueryKey,
   getGetProfileDatingStateQueryKey,
@@ -30,11 +37,13 @@ import {
   useGetDiscoverProfiles,
   useGetMyProfile,
   useGetSuperLikeStatus,
+  useSaveMyProfile,
   useGetVibeSwipeSettings,
   useRecordProfileView,
   useReportProfile,
   useUndoLastPass,
   type Profile,
+  type ProfileInput,
   type ReportInputReason,
 } from "@workspace/api-client-react";
 import { ArrowLeft, Heart, Search, SlidersHorizontal, Star, X, Zap } from "lucide-react";
@@ -71,15 +80,72 @@ export function DiscoverSwipePage() {
   const [settledEmpty, setSettledEmpty] = useState(false);
   const reducedMotion = useReducedMotion() ?? false;
   const myProfile = useGetMyProfile();
+  const saveProfile = useSaveMyProfile();
   const filterValues: DiscoveryFilters = appliedFilters ?? {
     ageMin: myProfile.data?.preferences.ageMin ?? 22,
     ageMax: myProfile.data?.preferences.ageMax ?? 35,
     gender: undefined, country: null, state: null, city: "", includePassed: false,
   };
-  function applyFilters(value: DiscoveryFilters) {
+  function applyFilters(value: DiscoveryFilters, distanceKm?: number) {
     if (swipeLock.current) return;
     setAppliedFilters(value);
     setFiltersOpen(false);
+    const savedDistance = myProfile.data?.preferences.distanceKm;
+    if (distanceKm !== undefined && myProfile.data && distanceKm !== savedDistance) {
+      const location = myProfile.data.preferences.discoveryLocation;
+      void saveDiscoveryPreferences({
+        ...myProfile.data.preferences,
+        distanceKm,
+        discoveryLocation: {
+          scope: "radius",
+          country: location?.country ?? myProfile.data.country,
+          state: location?.state ?? myProfile.data.state,
+          city: location?.city ?? myProfile.data.city,
+          radiusKm: distanceKm,
+        },
+      });
+    }
+  }
+  async function saveDiscoveryPreferences(preferences: Profile["preferences"]) {
+    const current = myProfile.data;
+    if (!current?.photos?.length) {
+      setFiltersOpen(true);
+      return;
+    }
+    const data: ProfileInput = {
+      name: current.name,
+      age: current.age ?? 18,
+      gender: current.gender,
+      lookingFor: current.lookingFor,
+      bio: current.bio,
+      city: current.city,
+      country: current.country,
+      state: current.state,
+      interests: current.interests ?? [],
+      occupation: current.occupation ?? "",
+      occupationOther: current.occupationOther ?? "",
+      photos: current.photos,
+      videoUrl: current.videoUrl ?? null,
+      preferences,
+    };
+    try {
+      const updated = await saveProfile.mutateAsync({ data });
+      queryClient.setQueryData(getGetMyProfileQueryKey(), updated);
+    } catch {
+      setNotice("Couldn’t widen the search. Open filters and try again.");
+      setFiltersOpen(true);
+    }
+  }
+  function widenSearch() {
+    const relaxed = relaxedDiscoveryFilters(filterValues);
+    const sessionWider = discoveryFiltersAreWider(filterValues, relaxed);
+    const nextPreferences = myProfile.data ? relaxedDiscoveryPreferences(myProfile.data.preferences) : null;
+    if (!sessionWider && !nextPreferences) {
+      setFiltersOpen(true);
+      return;
+    }
+    if (sessionWider) applyFilters(relaxed);
+    if (nextPreferences) void saveDiscoveryPreferences(nextPreferences);
   }
   const noticeTimer = useRef<number | null>(null);
   const previousTravelFilter = useRef<string | null>(null);
@@ -504,7 +570,7 @@ export function DiscoverSwipePage() {
             data-testid="button-retry-discover-load"
             className="mt-5 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground"
           >
-            {t("Try again")}
+            {t("Retry")}
           </button>
         </div>
       );
@@ -519,7 +585,7 @@ export function DiscoverSwipePage() {
             {discover.isError && <FetchErrorBanner text={t("Discover couldn’t refresh. Your last results are still here.")} onRetry={() => void discover.refetch()} />}
             <h1 className="brand text-2xl font-bold">{t("No matching profiles right now")}</h1>
             <p className="mt-2 text-sm text-muted-foreground">{t("Skipped profiles return automatically. Try another location or age range, or check back later.")}</p>
-            <button onClick={() => setFiltersOpen(true)} data-testid="button-open-filters-empty" className="mt-5 rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">{t("Adjust filters")}</button>
+            <button type="button" onClick={widenSearch} data-testid="button-widen-search" className="mt-5 rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">{t("Widen search")}</button>
             <button disabled={discover.isFetching} onClick={() => void discover.refetch().then(result => {
               if (result.isError) return;
               if (pendingReactionCountRef.current > 0) {
@@ -532,7 +598,7 @@ export function DiscoverSwipePage() {
           </>}
         </div>
         {matchOverlay}
-        <FilterDialog open={filtersOpen} onClose={() => setFiltersOpen(false)} value={filterValues} travelMode={Boolean(settings.data?.travelMode)} onApply={applyFilters} />
+        <FilterDialog open={filtersOpen} onClose={() => setFiltersOpen(false)} value={filterValues} distanceKm={myProfile.data?.preferences.distanceKm ?? 50} travelMode={Boolean(settings.data?.travelMode)} onApply={applyFilters} />
       </div>
     );
   }
@@ -570,18 +636,18 @@ export function DiscoverSwipePage() {
         </div>
 
       <ProfileOptionsDialog open={optionsOpen} onClose={() => setOptionsOpen(false)} onReport={(reason) => void reportCurrent(reason)} onBlock={() => void blockCurrent()} />
-      <FilterDialog open={filtersOpen} onClose={() => setFiltersOpen(false)} value={filterValues} travelMode={Boolean(settings.data?.travelMode)} onApply={applyFilters} />
+      <FilterDialog open={filtersOpen} onClose={() => setFiltersOpen(false)} value={filterValues} distanceKm={myProfile.data?.preferences.distanceKm ?? 50} travelMode={Boolean(settings.data?.travelMode)} onApply={applyFilters} />
       {matchOverlay}
     </main>
   );
 }
 
-function FilterDialog({ open, onClose, value, travelMode, onApply }: {
-  open: boolean; onClose: () => void; value: DiscoveryFilters; travelMode: boolean;
-  onApply: (value: DiscoveryFilters) => void;
+function FilterDialog({ open, onClose, value, distanceKm, travelMode, onApply }: {
+  open: boolean; onClose: () => void; value: DiscoveryFilters; distanceKm: number; travelMode: boolean;
+  onApply: (value: DiscoveryFilters, distanceKm: number) => void;
 }) {
   const { t } = useAppLanguage();
-  return <Dialog open={open} title={t("Discovery filters")} onClose={onClose}><DiscoveryFilterForm initialValue={value} travelMode={travelMode} onApply={onApply} /></Dialog>;
+  return <Dialog open={open} title={t("Discovery filters")} onClose={onClose}><DiscoveryFilterForm initialValue={value} distanceKm={distanceKm} travelMode={travelMode} onApply={onApply} /></Dialog>;
 }
 
 function ProfileOptionsDialog({ open, onClose, onReport, onBlock }: { open: boolean; onClose: () => void; onReport: (reason: ReportInputReason) => void; onBlock: () => void }) {

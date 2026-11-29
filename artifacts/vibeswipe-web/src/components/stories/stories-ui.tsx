@@ -157,7 +157,7 @@ export function StoriesRow({mode="all"}:{mode?:"all"|"own"|"matches"}) {
     {feed.isLoading
       ? <div className="flex min-h-[100px] items-center justify-center" role="status" aria-label="Loading stories"><QuietSpinner /></div>
       : feed.isError
-        ? <div className="flex min-h-[100px] items-center justify-center" role="status" aria-label="Loading stories"><QuietSpinner onRetry={() => void feed.refetch()} /></div>
+        ? <div className="flex min-h-[100px] items-center justify-center" role="alert"><button type="button" onClick={() => void feed.refetch()} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Retry</button></div>
         : <div className="hide-scrollbar flex min-h-[100px] gap-3 overflow-x-auto px-5 pb-1" data-testid="list-story-circles">
           {mode!=="matches"&&<div className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center">
             <span className="relative block h-[68px] w-[68px]">

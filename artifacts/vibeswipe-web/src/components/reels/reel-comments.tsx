@@ -385,7 +385,8 @@ export function ReelComments({ reelId, creatorId, returnTo, commentCount, canCom
       </label>
     </header>
     <div ref={list} className="reel-comment-list">
-      {comments.isLoading || (comments.isError && !comments.data) ? <div className="flex justify-center py-8"><QuietSpinner onRetry={() => void comments.refetch()} /></div>
+      {comments.isLoading && !comments.data ? <div className="flex justify-center py-8"><QuietSpinner /></div>
+        : comments.isError && !comments.data ? <div className="py-8 text-center" role="alert"><button type="button" onClick={() => void comments.refetch()} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Retry</button></div>
         : !visibleCount ? <p className="reel-comment-empty" data-testid="text-no-comments">{count ? t("Comments aren’t available right now.") : t("No comments yet. Say something kind.")}</p>
         : !sortedComments.length ? <p className="reel-comment-empty" data-testid="text-no-search-results">{t("No comments match your search.")}</p>
         : <ul className="reel-comment-thread-list">{sortedComments.map((comment) => {

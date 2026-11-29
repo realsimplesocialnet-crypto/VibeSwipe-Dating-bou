@@ -140,7 +140,8 @@ export function SettingsSectionPage() {
         <span/>
       </div>
       <p className="mb-6 text-center text-sm text-muted-foreground">{t("Choose what you want to be notified about.")}</p>
-      {(query.isLoading || query.isError) && !query.data ? <div className="flex justify-center py-8"><QuietSpinner onRetry={() => void query.refetch()} /></div>
+      {query.isLoading && !query.data ? <div className="flex justify-center py-8"><QuietSpinner /></div>
+        : query.isError && !query.data ? <div className="py-8 text-center"><p className="text-sm text-muted-foreground">Settings couldn’t load. Check your connection and try again.</p><button type="button" onClick={() => void query.refetch()} className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Retry</button></div>
         : <SectionContent section={section} settings={saved} editReturnTo={editReturnTo}/>}
     </div>
   </SettingsFrame></div>;
@@ -150,7 +151,8 @@ export function SettingsSectionPage() {
       <p className="text-[10px] font-bold uppercase tracking-[.2em] text-primary">{t("Settings")}</p>
       <h1 className="brand mt-2 text-3xl font-bold tracking-[-.05em] md:text-[2.6rem]">{t(selected.label)}</h1>
     </header>
-    {(query.isLoading || query.isError) && !query.data ? <div className="flex justify-center py-8"><QuietSpinner onRetry={() => void query.refetch()} /></div>
+    {query.isLoading && !query.data ? <div className="flex justify-center py-8"><QuietSpinner /></div>
+      : query.isError && !query.data ? <div className="py-8 text-center"><p className="text-sm text-muted-foreground">Settings couldn’t load. Check your connection and try again.</p><button type="button" onClick={() => void query.refetch()} className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Retry</button></div>
       : <SectionContent section={section} settings={saved} editReturnTo={editReturnTo}/>}
   </SettingsFrame>;
 }
@@ -522,6 +524,6 @@ function DeactivateRow({ settings, pending, onSave }: { settings: FullSettings; 
 function SettingsSkeleton() {
   return <div className="flex justify-center py-8" role="status" aria-label="Loading"><QuietSpinner /></div>;
 }
-function InlineError({ onRetry }: { text: string; onRetry: ()=>void }) {
-  return <div className="flex justify-center py-8" role="status" aria-label="Loading"><QuietSpinner onRetry={onRetry} /></div>;
+function InlineError({ text, onRetry }: { text: string; onRetry: ()=>void }) {
+  return <div className="py-8 text-center" role="alert"><p className="text-sm text-muted-foreground">{text}</p><button type="button" onClick={onRetry} className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Retry</button></div>;
 }

@@ -35,6 +35,7 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { ReferralToastHost } from '@/components/referrals/referral-toast-host';
 import type { OnboardingCountry } from '@workspace/api-client-react';
 import { ReelsNavigationVisibilityContext } from '@/components/reels/reels-navigation-context';
+import { FetchError } from '@/components/fetch-status';
 import { QuietSpinner } from '@/components/ui/quiet-spinner';
 import { sharedReelId } from '@/lib/reels';
 import { chatViewportFrame } from '@/lib/chat-viewport';
@@ -395,10 +396,8 @@ function Busy({ label: _label = 'Loading' }: { label?: string }) {
     <QuietSpinner />
   </div>;
 }
-export function Retry({ onRetry, text: _text, error: _error }: { onRetry: () => void; text?: string; error?: unknown }) {
-  return <div role="status" aria-label="Loading" className="flex justify-center py-10">
-    <QuietSpinner onRetry={onRetry} />
-  </div>;
+export function Retry({ onRetry, text = "Check your connection, then try again.", error: _error }: { onRetry: () => void; text?: string; error?: unknown }) {
+  return <FetchError text={text} onRetry={onRetry} />;
 }
 function Avatar({ profile, size = 'md' }: { profile: Profile; size?: 'sm'|'md'|'lg' }) {
   const [broken,setBroken]=useState(false); const src=mediaUrl(profile.photos?.[0]); const classes=size==='lg'?'h-24 w-24 text-2xl':size==='sm'?'h-11 w-11 text-sm':'h-14 w-14 text-lg';
@@ -641,7 +640,7 @@ function ChatPage({matchId,returnTo='/matches',autoFocusComposer=false}:{matchId
           <div className="mt-3 space-y-2.5">{ice.data?.slice(0,3).map((i,n)=>{const Icon=suggestionIcons[n]??Coffee;return <button key={i.id} type="button" disabled={blocked||busy||send.isPending} onClick={()=>applySuggestion(i.question)} data-testid={`button-chat-icebreaker-${i.id}`} className="flex w-full items-center gap-4 rounded-2xl border border-[hsl(var(--chat-border))] bg-[hsl(var(--chat-card))] px-4 py-4 text-left text-[15px] text-[hsl(var(--chat-fg))] shadow-[0_2px_8px_hsl(330_30%_40%/.06)] transition-colors hover:border-[var(--chat-accent)] disabled:opacity-50"><Icon size={26} strokeWidth={1.6} className="shrink-0 text-[var(--chat-accent)]"/>{i.question}</button>})}</div>
         </div>
       </div>}
-      {!messages.length&&msgs.isError&&!blocked&&<div className="flex justify-center py-6"><QuietSpinner onRetry={() => void msgs.refetch()} /></div>}
+      {!messages.length&&msgs.isError&&!blocked&&<div className="flex justify-center py-6"><Retry text="We couldn’t load these messages. Check your connection and try again." onRetry={() => void msgs.refetch()} /></div>}
       {messages.map((m,index)=>{const mine=m.senderId===profile.data?.id;const prev=messages[index-1];const grouped=!!prev&&prev.senderId===m.senderId&&new Date(m.createdAt).getTime()-new Date(prev.createdAt).getTime()<5*60_000;const voiceAvatar=mine?(profile.data?<Avatar profile={profile.data} size="sm"/>:null):<Avatar profile={match.profile} size="sm"/>;return <ChatMessageBubble key={m.id} message={m} mine={mine} myId={profile.data?.id} partnerName={match.profile.name} groupedWithPrevious={grouped} avatar={voiceAvatar?<span className="block h-full w-full [&>div]:h-full [&>div]:w-full">{voiceAvatar}</span>:null} mediaUrl={reference=>mediaUrl(reference)} renderText={text=><SharedReelContent content={text} returnTo={`/chat/${matchId}`}/>} onActions={()=>setDeleteTarget(m)}/>})}
       {typing.data?.isTyping&&<div className="mt-2 inline-block rounded-[12px] rounded-tl-[4px] bg-[hsl(var(--chat-card))] px-3 py-1.5 text-xs italic text-[hsl(var(--chat-muted))]">{match.profile.name} is typing…</div>}
       </div>

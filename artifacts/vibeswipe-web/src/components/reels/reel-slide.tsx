@@ -7,7 +7,6 @@ import { ReelAvatar } from "@/components/reels/reel-avatar";
 import { formatCount, reelMediaUrl } from "@/lib/reels";
 import { reelSearchSuggestion } from "@/lib/reel-search-suggestion";
 import { isOfflineReelWifi } from "@/lib/offline-reels";
-import { QuietSpinner } from "@/components/ui/quiet-spinner";
 
 type Props = {
   reel: Reel; index: number; active: boolean; near: boolean; posterEnabled: boolean;
@@ -490,7 +489,7 @@ export const ReelSlide = memo(function ReelSlide({ reel, index, active, near, po
     {slideshow && <div className="reel-slide-dots" role="group" aria-label="Choose photo slide">{reel.slideReferences.map((_, slide) => <button key={slide} type="button" onClick={() => moveSlideTo(slide)} aria-label={`Show photo ${slide + 1}`} aria-current={slide === slideIndex ? "step" : undefined} data-testid={`button-reel-slide-${reel.id}-${slide + 1}`} />)}</div>}
     {flash && <span className="reel-flash" aria-hidden="true">{flash === "play" ? <Play size={34} fill="currentColor" /> : <Pause size={34} fill="currentColor" />}</span>}
     {likeBurst && <span className="reel-like-burst" aria-hidden="true"><Heart size={78} fill="currentColor" /></span>}
-    {failed && <div className="reel-blocked" role="status" aria-label="Loading video"><QuietSpinner onRetry={retry} /></div>}
+    {failed && <div className="reel-blocked" role="alert"><button type="button" onClick={retry} className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-black">Retry</button></div>}
     <div className="reel-shade" aria-hidden="true" />
 
     <div className={`reel-rail ${compact ? "is-compact" : ""} ${navigationVisible ? "is-nav-visible" : ""} ${searchSuggestion && !compact ? "has-search" : ""}`}>

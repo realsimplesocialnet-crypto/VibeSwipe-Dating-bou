@@ -4,6 +4,7 @@ import { getDiscoverProfiles, useGetDiscoverProfiles, useGetMyProfile, type Prof
 import { ArrowLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { VerifiedBadge } from "@/components/verified-badge";
+import { FetchError } from "@/components/fetch-status";
 import { QuietSpinner } from "@/components/ui/quiet-spinner";
 
 const profileMediaUrl = (ref?: string | null) => ref
@@ -98,15 +99,23 @@ export function MemberSearchPage() {
         />
       </label>
 
-      {((isLoading || isError) && profiles.length === 0) && (
-        <div className="flex justify-center py-8"><QuietSpinner onRetry={() => void (isSearching ? searchResults.refetch() : suggestions.refetch())} /></div>
+      {isLoading && profiles.length === 0 && (
+        <div className="flex justify-center py-8"><QuietSpinner /></div>
+      )}
+      {isError && profiles.length === 0 && (
+        <FetchError text="Search couldn’t load. Check your connection and try again." onRetry={() => void (isSearching ? searchResults.refetch() : suggestions.refetch())} />
       )}
       {!isLoading && !isError && profiles.length === 0 && (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          {isSearchingForSelf
-            ? "Your own profile isn’t shown in member search."
-            : isSearching ? "No members found" : "No people to show right now"}
-        </p>
+        <div className="py-8 text-center">
+          <p className="text-sm text-muted-foreground">
+            {isSearchingForSelf
+              ? "Your own profile isn’t shown in member search."
+              : isSearching ? "No members found" : "No people to show right now"}
+          </p>
+          {isSearching && !isSearchingForSelf && (
+            <button type="button" onClick={() => updateQuery("")} data-testid="button-widen-search" className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Widen search</button>
+          )}
+        </div>
       )}
       {profiles.length > 0 && (
         <ul aria-label={isSearching ? "Search results" : "People"} className="mt-4 space-y-2">
