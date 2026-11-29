@@ -14,6 +14,7 @@ import vibeswipeAdminPostsRouter from "./vibeswipe-admin-posts";
 import vibeswipeSafetyRouter from "./vibeswipe-safety";
 import vibeswipeStoriesRouter from "./vibeswipe-stories";
 import vibeswipeVerificationRouter from "./vibeswipe-verification";
+import vibeswipeFaceMeshRouter from "./vibeswipe-face-mesh";
 import vibeswipeVerificationAdminRouter from "./vibeswipe-verification-admin";
 
 const router: IRouter = Router();
@@ -27,6 +28,7 @@ router.use(vibeswipeVerificationAdminRouter);
 router.use(vibeswipeSafetyRouter);
 router.use(vibeswipeStoriesRouter);
 router.use(vibeswipeVerificationRouter);
+router.use(vibeswipeFaceMeshRouter);
 router.use(vibeswipeReelsRouter);
 router.use(vibeswipeDirectChatsRouter);
 router.use(vibeswipeRouter);

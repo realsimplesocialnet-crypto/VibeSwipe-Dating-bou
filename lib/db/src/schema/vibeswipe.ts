@@ -68,6 +68,9 @@ export const profilesTable = pgTable("vibeswipe_profiles", {
   deactivated: boolean("deactivated").notNull().default(false),
   adminSuspended: boolean("admin_suspended").notNull().default(false),
   isVerified: boolean("is_verified").notNull().default(false),
+  /** Failed face-shape checks. The API locks verification using verification_locked_until. */
+  verificationAttempts: integer("verification_attempts").notNull().default(0),
+  verificationLockedUntil: timestamp("verification_locked_until", { withTimezone: true }),
   referralCode: text("referral_code"),
   points: integer("points").notNull().default(0),
   travelMode: boolean("travel_mode").notNull().default(false),
