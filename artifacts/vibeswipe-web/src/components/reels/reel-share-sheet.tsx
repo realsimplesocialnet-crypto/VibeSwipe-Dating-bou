@@ -86,7 +86,8 @@ export function ReelShareSheet({ reel, onClose, onCountChange, onCountError, onD
         <button type="button" onClick={onClose} aria-label="Close" data-testid="button-close-share" className="reel-share-close"><X size={20} /></button>
       </header>
       <div className="reel-share-people" aria-label="Send to a match">
-        {(matches.isLoading || (matches.isError && !matches.data)) ? <div className="flex min-h-[96px] w-full items-center justify-center"><QuietSpinner onRetry={() => void matches.refetch()} /></div>
+        {matches.isLoading && !matches.data ? <div className="flex min-h-[96px] w-full items-center justify-center"><QuietSpinner /></div>
+          : matches.isError && !matches.data ? <div className="flex min-h-[96px] w-full items-center justify-center" role="alert"><button type="button" onClick={() => void matches.refetch()} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Retry</button></div>
           : !chats.length ? <p className="reel-share-empty" data-testid="text-no-share-chats">Your matches will appear here.</p>
           : chats.map((match) => <button
             key={match.id}

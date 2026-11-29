@@ -23,10 +23,12 @@
     <meta name="twitter:description" content="Create a MyAgeBeauty account or log in." />
     <style>
       html.is-auth-loading body { background: #000 !important; }
-      html.is-auth-loading #root > main,
+      html.is-auth-loading [data-static-shell],
       html.is-auth-loading .auth-sign-in,
       html.is-auth-loading .auth-sign-up,
       html.is-auth-loading .app-shell { visibility: hidden !important; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      .boot-spinner { width: 28px; height: 28px; border: 2px solid rgba(255,255,255,.28); border-top-color: #fff; border-radius: 50%; animation: boot-spin .7s linear infinite; }
       html.is-authed .auth-sign-in,
       html.is-authed .onboarding-welcome { display: none !important; }
       html.is-guest .app-shell { display: none !important; }
@@ -47,8 +49,59 @@
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%myage-monochrome-icon-192.png" />
   </head>
   <body style="margin:0;background:#000;color:#fff">
+    <noscript><style>#app-splash{display:none !important}[data-static-shell]{visibility:visible !important}</style></noscript>
+    <div id="app-splash" aria-hidden="true" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#000;pointer-events:none">
+      <div id="boot-mark" style="display:grid;justify-items:center;gap:18px">
+        <img src="%BASE_URL%logo.svg" alt="" width="72" height="72" />
+        <div class="boot-spinner" role="status" aria-label="Opening MyAgeBeauty"></div>
+      </div>
+      <div id="boot-fallback" hidden style="display:grid;justify-items:center;gap:16px;max-width:280px;padding:24px;text-align:center;font:16px/1.5 system-ui,sans-serif">
+        <p style="margin:0">MyAgeBeauty didn’t open.</p>
+        <button type="button" id="boot-retry" style="min-height:48px;padding:0 20px;border:0;border-radius:14px;background:#fff;color:#000;font-weight:750">Retry</button>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var splash = document.getElementById("app-splash");
+        var fallback = document.getElementById("boot-fallback");
+        var retry = document.getElementById("boot-retry");
+        function appMounted() {
+          var root = document.getElementById("root");
+          return !!(root && !root.querySelector("[data-static-shell]"));
+        }
+        function showRetry() {
+          if (!splash || !fallback || appMounted()) return;
+          var mark = document.getElementById("boot-mark");
+          if (mark) mark.hidden = true;
+          fallback.hidden = false;
+          splash.style.pointerEvents = "auto";
+          splash.setAttribute("aria-hidden", "false");
+        }
+        function retryLoad() {
+          if (appMounted()) return;
+          var params = new URLSearchParams(window.location.search);
+          var attempts = Number(params.get("boot") || "0");
+          if (attempts < 2) {
+            params.set("boot", String(attempts + 1));
+            var next = window.location.pathname + "?" + params.toString() + window.location.hash;
+            window.location.replace(next);
+            return;
+          }
+          showRetry();
+        }
+        if (retry) retry.addEventListener("click", function () {
+          var params = new URLSearchParams(window.location.search);
+          params.delete("boot");
+          var query = params.toString();
+          window.location.replace(window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+        });
+        window.addEventListener("load", function () {
+          window.setTimeout(function () { if (!appMounted()) retryLoad(); }, 2500);
+        });
+      })();
+    </script>
     <div id="root">
-      <main style="display:grid;min-height:100vh;min-height:100dvh;place-items:center;padding:24px;font:16px/1.5 system-ui,sans-serif;text-align:center">
+      <main data-static-shell style="display:grid;min-height:100vh;min-height:100dvh;place-items:center;padding:24px;font:16px/1.5 system-ui,sans-serif;text-align:center">
         <section style="display:flex;max-width:360px;flex-direction:column;align-items:center;gap:24px">
           <div style="display:flex;align-items:center;gap:12px;font-size:28px;font-weight:800;letter-spacing:-.04em">
             <img src="%BASE_URL%logo.svg" alt="" width="64" height="64" style="border-radius:18px;filter:grayscale(1)" />

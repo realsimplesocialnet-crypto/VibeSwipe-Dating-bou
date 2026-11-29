@@ -16,17 +16,13 @@
   "theme_color": "#000000",
   "categories": ["lifestyle", "social"],
   "icons": [
-    {
-      "src": "myage-monochrome-icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "myage-monochrome-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "myage-monochrome-icon-48.png", "sizes": "48x48", "type": "image/png", "purpose": "any" },
+    { "src": "myage-monochrome-icon-72.png", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "myage-monochrome-icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "myage-monochrome-icon-144.png", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "myage-monochrome-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "myage-monochrome-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "myage-monochrome-icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "myage-monochrome-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

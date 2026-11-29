@@ -5,7 +5,7 @@
 .reels-mobile-nav.is-hidden { pointer-events: none; opacity: 0; transform: translate(-50%, calc(100% + env(safe-area-inset-bottom, 0px))); }
 .reels-feed-tabs { display: flex; min-width: 0; align-items: center; gap: 27px; margin: 0; padding-top: 0; }
 .reels-feed-tabs button { position: relative; padding: 0 1px 8px; color: rgb(255 255 255 / .78); font-size: 16px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 5px rgb(0 0 0 / .55); }
-.reels-feed-tabs button.is-active { color: #fff; }
+.reels-feed-tabs button.is-active { color: #fff; font-weight: 600; }
 .reels-feed-tabs button.is-active::after { position: absolute; right: 0; bottom: 2px; left: 0; height: 3px; border-radius: 999px; background: hsl(var(--primary)); content: ""; }
 .reels-feed-tabs.is-hidden { visibility: hidden; opacity: 0; pointer-events: none; }
 .reels-stage { position: relative; flex: 1 1 auto; min-height: 0; }
@@ -246,7 +246,7 @@
 /* Keep the feed header and four-action rail aligned with the reference. */
 .reels-feed-tabs { gap: 27px; }
 .reels-feed-tabs button { color: rgb(255 255 255 / .86); font-size: 16px; font-weight: 600; }
-.reels-feed-tabs button.is-active { font-weight: 750; }
+.reels-feed-tabs button.is-active { font-weight: 600; }
 .reels-feed-tabs button.is-active::after { height: 3px; }
 .reels-icon { height: 40px; width: 40px; flex: none; border: 1px solid rgb(255 255 255 / .2); background: rgb(8 6 10 / .48); }
 .reels-icon svg { height: 21px; width: 21px; stroke-width: 2.1; }
@@ -275,7 +275,7 @@
 .reels-search-hint, .reels-search-status { color: rgb(255 255 255 / .84); font-weight: 650; }
 .reels-search-label { color: rgb(255 255 255 / .9); font-size: 14px; font-weight: 800; }
 .reels-mobile-nav .mnav-item { min-height: 56px; gap: 5px; color: rgb(255 255 255 / .9); font-size: 10px; font-weight: 600; }
-.reels-mobile-nav .mnav-item.is-active { color: #fff !important; font-weight: 750; }
+.reels-mobile-nav .mnav-item.is-active { color: #fff !important; font-weight: 600; }
 .reels-mobile-nav .mnav-icon { height: 24px; width: 24px; }
 .reels-mobile-nav .mnav-icon svg { height: 22px; width: 22px; stroke-width: 1.9; }
 .reels-mobile-nav .mnav-label { font-size: 10px; font-weight: 600; letter-spacing: .02em; opacity: .82 !important; }

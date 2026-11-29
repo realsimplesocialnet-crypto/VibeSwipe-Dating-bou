@@ -41,3 +41,20 @@ createRoot(document.getElementById('root')!, {
   ),
 );
 
+const splash = document.getElementById("app-splash");
+const appRoot = document.getElementById("root");
+if (splash && appRoot) {
+  const removeSplash = () => {
+    if (!splash.isConnected) return;
+    splash.remove();
+  };
+  const dismissSplash = () => {
+    if (appRoot.querySelector("[data-static-shell]")) return;
+    removeSplash();
+    observer.disconnect();
+  };
+  const observer = new MutationObserver(dismissSplash);
+  observer.observe(appRoot, { childList: true, subtree: true });
+  dismissSplash();
+}
+

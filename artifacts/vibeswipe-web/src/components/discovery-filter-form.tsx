@@ -9,14 +9,16 @@ import { listCities, listCountries, listStates, type GeoOption } from "@/lib/geo
 import { clearDiscoveryLocation, validDiscoveryAges, type DiscoveryFilters } from "@/lib/discovery-filters";
 import { useAppLanguage } from "@/lib/app-language";
 
-export function DiscoveryFilterForm({ initialValue, travelMode, onApply }: {
+export function DiscoveryFilterForm({ initialValue, travelMode, distanceKm: initialDistance = 50, onApply }: {
   initialValue: DiscoveryFilters;
   travelMode: boolean;
-  onApply: (value: DiscoveryFilters) => void;
+  distanceKm?: number;
+  onApply: (value: DiscoveryFilters, distanceKm: number) => void;
 }) {
   const { t } = useAppLanguage();
   // Draft values never update the query until the member presses Show people.
   const [draft, setDraft] = useState<DiscoveryFilters>(() => ({ ...initialValue }));
+  const [distanceKm, setDistanceKm] = useState(initialDistance);
   const [countries, setCountries] = useState<GeoOption[]>([]);
   const [states, setStates] = useState<GeoOption[]>([]);
   const [cities, setCities] = useState<GeoOption[]>([]);
@@ -143,12 +145,15 @@ export function DiscoveryFilterForm({ initialValue, travelMode, onApply }: {
   const agesValid = validDiscoveryAges(draft.ageMin, draft.ageMax);
   const locationValid = !search || Boolean(draft.city);
 
-  return <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (agesValid && locationValid) onApply(draft); }}>
+  return <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (agesValid && locationValid) onApply(draft, distanceKm); }}>
     <div className="grid grid-cols-2 gap-3">
       <label className="text-xs text-muted-foreground">{t("Age from")}<input data-testid="input-filter-age-min" type="number" min="18" max="120" required value={draft.ageMin || ""} onChange={event => setDraft(value => ({ ...value, ageMin: Number(event.target.value) }))} className="field mt-2" /></label>
       <label className="text-xs text-muted-foreground">{t("Age to")}<input data-testid="input-filter-age-max" type="number" min={Math.max(18, draft.ageMin)} max="120" required value={draft.ageMax || ""} onChange={event => setDraft(value => ({ ...value, ageMax: Number(event.target.value) }))} className="field mt-2" /></label>
     </div>
     {!agesValid && <p role="alert" className="text-xs text-destructive">{t("Choose an age range from 18 to 120, with Age from no greater than Age to.")}</p>}
+    <label className="block text-xs text-muted-foreground">{t("Distance")} · {distanceKm} km
+      <input data-testid="input-filter-distance" type="range" min="1" max="500" value={distanceKm} onChange={event => setDistanceKm(Number(event.target.value))} className="mt-2 w-full accent-primary" />
+    </label>
     <label className="block text-xs text-muted-foreground">{t("Interested in")}<select data-testid="select-filter-gender" value={draft.gender ?? ""} onChange={event => setDraft(value => ({ ...value, gender: event.target.value || undefined }))} className="field mt-2"><option value="">{t("Use signup preference")}</option><option>{t("Everyone")}</option><option>{t("Woman")}</option><option>{t("Man")}</option><option>{t("Non-binary")}</option></select></label>
     {travelMode && <p className="rounded-xl border border-primary/20 bg-accent px-3 py-2 text-xs text-foreground">{t("Travel Mode is active. Turn it off in Settings to search another country.")}</p>}
     <div>

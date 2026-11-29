@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -22,6 +23,49 @@ if (Number.isNaN(port) || port <= 0) {
 
 const basePath = process.env.BASE_PATH;
 
+function assetLinksJson() {
+  return `${JSON.stringify([
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: process.env.TWA_ANDROID_PACKAGE_NAME || 'PLACEHOLDER_ANDROID_PACKAGE_NAME',
+        sha256_cert_fingerprints: [
+          process.env.TWA_SHA256_CERT_FINGERPRINT || 'PLACEHOLDER_SHA256_FINGERPRINT',
+        ],
+      },
+    },
+  ], null, 2)}\n`;
+}
+
+function twaAssetLinks() {
+  const serve = (req: { url?: string }, res: { setHeader: (name: string, value: string) => void; end: (body: string) => void }, next: () => void) => {
+    const requestPath = req.url?.split('?')[0];
+    if (requestPath !== '/.well-known/assetlinks.json') {
+      next();
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.end(assetLinksJson());
+  };
+  return {
+    name: 'twa-assetlinks',
+    enforce: 'post' as const,
+    configureServer(server: { middlewares: { use: (handler: typeof serve) => void } }) {
+      server.middlewares.use(serve);
+    },
+    configurePreviewServer(server: { middlewares: { use: (handler: typeof serve) => void } }) {
+      server.middlewares.use(serve);
+    },
+    closeBundle() {
+      const directory = path.resolve(import.meta.dirname, 'dist/public/.well-known');
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(path.join(directory, 'assetlinks.json'), assetLinksJson());
+    },
+  };
+}
+
 if (!basePath) {
   throw new Error(
     'BASE_PATH environment variable is required but was not provided.',
@@ -37,6 +81,7 @@ export default defineConfig({
   },
   plugins: [
     queryClientSingletonGuard(),
+    twaAssetLinks(),
     react(),
     tailwindcss({ optimize: false }),
     runtimeErrorOverlay(),

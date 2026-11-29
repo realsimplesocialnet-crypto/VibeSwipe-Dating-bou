@@ -632,6 +632,10 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== scopeUrl.origin || !url.pathname.startsWith(scopeUrl.pathname)) return;
+  if (url.pathname.includes('/.well-known/')) {
+    event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
   const mediaMatch = url.pathname.match(/\/api\/vibeswipe\/media\/([0-9a-f-]{36})$/i);
   if (mediaMatch) {
     event.respondWith((async () => {
