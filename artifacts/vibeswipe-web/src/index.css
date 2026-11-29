@@ -561,9 +561,10 @@ html[data-theme="light"] .profile-edit { --pe-bg:0 0% 100%; --pe-card:0 0% 100%;
 .mobile-nav .mnav-icon svg { position:relative; height:22px; width:22px; stroke-width:1.9; }
 .mobile-nav .mnav-label { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition:color 280ms ease-out, opacity 280ms ease-out; }
 .mobile-nav .mnav-item:not(.is-active) .mnav-label { opacity:.76; }
-.mobile-nav .mnav-item.is-active { color:hsl(var(--foreground)) !important; font-weight:750; }
+.mobile-nav .mnav-item,
+.mobile-nav .mnav-item.is-active { font-weight:600; }
+.mobile-nav .mnav-item.is-active { color:hsl(var(--foreground)) !important; }
 .mobile-nav .mnav-item.is-active .mnav-icon { transform:translateY(-1px) scale(1.08); }
-.mobile-nav .mnav-item.is-active .mnav-icon svg { stroke-width:2.25; }
 .mobile-nav .mnav-item.is-active .mnav-label { color:hsl(var(--foreground)); opacity:1; }
 .mobile-nav .mnav-create .mnav-icon { width:44px; height:34px; border-radius:13px; background:hsl(var(--foreground)); color:hsl(var(--background)); }
 .mobile-nav .mnav-create .mnav-icon svg { width:25px; height:25px; }

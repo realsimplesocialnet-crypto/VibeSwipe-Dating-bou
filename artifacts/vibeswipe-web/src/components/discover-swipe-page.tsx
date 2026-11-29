@@ -68,6 +68,7 @@ export function DiscoverSwipePage() {
   const swipeExitTimers = useRef(new Map<string, number>());
   const lastSwipeAt = useRef(0);
   const [matchResult, setMatchResult] = useState<{ profile: Profile; matchId: string | null } | null>(null);
+  const [settledEmpty, setSettledEmpty] = useState(false);
   const reducedMotion = useReducedMotion() ?? false;
   const myProfile = useGetMyProfile();
   const filterValues: DiscoveryFilters = appliedFilters ?? {
@@ -469,6 +470,13 @@ export function DiscoverSwipePage() {
   const superLikeLimitReached = superLikes.data?.remaining === 0 ||
     (superLikes.data?.remaining !== undefined && pendingSuperLikeCount >= superLikes.data.remaining);
   const hasCachedProfiles = profiles.length > 0 || (discover.data?.length ?? 0) > 0;
+  useEffect(() => {
+    if (profile) {
+      setSettledEmpty(false);
+      return;
+    }
+    if (!discover.isFetching && !discover.isLoading && pendingReactionCount === 0) setSettledEmpty(true);
+  }, [profile, discover.isFetching, discover.isLoading, pendingReactionCount]);
   if (discover.isLoading && !hasCachedProfiles) {
     return (
       <div role="status" aria-label="Loading Discover" data-testid="status-discover-loading" className="mx-auto flex min-h-[55dvh] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
@@ -507,7 +515,7 @@ export function DiscoverSwipePage() {
       <div className="mx-auto max-w-[680px] px-4 pb-5 text-center sm:px-6 sm:pb-7">
         {stickyHeader}
         <div className="mx-auto max-w-xl pt-10 pb-8">
-          {!hasCachedProfiles && (discover.isFetching || reaction.isPending) ? <div className="flex justify-center py-6"><QuietSpinner /></div> : <>
+          {!settledEmpty && (discover.isFetching || discover.isLoading || reaction.isPending || pendingReactionCount > 0) ? <div className="flex justify-center py-6" role="status" aria-label="Loading Discover"><QuietSpinner /></div> : <>
             {discover.isError && <FetchErrorBanner text={t("Discover couldn’t refresh. Your last results are still here.")} onRetry={() => void discover.refetch()} />}
             <h1 className="brand text-2xl font-bold">{t("No matching profiles right now")}</h1>
             <p className="mt-2 text-sm text-muted-foreground">{t("Skipped profiles return automatically. Try another location or age range, or check back later.")}</p>
