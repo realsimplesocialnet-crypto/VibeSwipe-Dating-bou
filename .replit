@@ -5,6 +5,11 @@ router = "application"
 deploymentTarget = "autoscale"
 
 [[deployment.responseHeaders]]
+path = "/.well-known/assetlinks.json"
+name = "Content-Type"
+value = "application/json"
+
+[[deployment.responseHeaders]]
 path = "/*"
 name = "X-Content-Type-Options"
 value = "nosniff"
